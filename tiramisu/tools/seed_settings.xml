@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="root_on_boot" value="true" />
+    <boolean name="auto_open_manager" value="true" />
+    <boolean name="keep_screen_on" value="true" />
+    <int name="crash_stalls" value="0" />
+</map>

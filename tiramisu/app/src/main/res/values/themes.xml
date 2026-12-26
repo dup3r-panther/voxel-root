@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Tiramisu" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#14100C</item>
+        <item name="android:statusBarColor">#14100C</item>
+        <item name="android:navigationBarColor">#14100C</item>
+        <!-- logo while the app loads (Android 12+ splash screen) -->
+        <item name="android:windowSplashScreenBackground">#14100C</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

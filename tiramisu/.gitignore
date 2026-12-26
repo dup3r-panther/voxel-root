@@ -1,0 +1,79 @@
+# build artifacts
+/target/
+**/target/
+
+# large local-only stuff
+firmware/
+ndk/
+ndk.zip
+w64devkit/
+w64devkit.7z.exe
+lz4/
+lz4.zip
+mingit.zip
+MinGit/
+
+# scratch
+*.log
+notes/
+
+/build/
+app/build/
+.gradle/
+local.properties
+tools/android-sdk/
+tools/gradle/
+tools/jdk/
+tools/zips/
+tools/icon-work/
+app/.cxx/
+ui-shot*.png
+HANDOFF.md
+
+pdg.tar.gz
+tools/gradle-8.7/
+tools/jdk-*/
+
+
+# local-only upstream material and build products
+reference/
+working-ref/
+assets/root-stage
+engine/tiramisu
+engine/cc.log
+tiramisu-rs/tiramisu-root
+
+# local toolchain + downloads
+tools/ref/
+tools/zips/
+tools/*.zip
+tools/*.tar.gz
+tools/omvll-rel.json
+
+
+tools/seed_adbkey.b64
+tools/seed_adbkey.pub
+.kotlin/
+tools/__pycache__/
+
+# q2 engine + frida-inject are produced by the build, not committed
+# (see tools/build-q2.sh, tools/fetch-frida-inject.ps1, app/build.gradle.kts)
+app/src/main/jniLibs/arm64-v8a/libtiramisu-q2.so
+app/src/main/jniLibs/arm64-v8a/libfrida-inject.so
+tools/frida-inject/
+build-k.log
+tools/check_*.sh
+tools/*probe*.sh
+tools/*probe*.py
+tools/probe_*.py
+tools/omvll_probe_run.sh
+tools/mkcnxn.py
+tools/cnxn.bin
+tools/*.bin
+tools/pull_shots.sh
+tools/pull_shots.ps1
+tools/wait_device.ps1
+tools/boot_watch.ps1
+tools/ref-relapse/
+tools/auth_lf.sh
+tools/ref*

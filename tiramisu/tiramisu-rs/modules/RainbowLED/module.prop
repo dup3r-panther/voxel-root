@@ -1,0 +1,7 @@
+id=RainbowLED
+name=Rainbow LED
+version=v2.0
+versionCode=2
+author=void01x
+description=Makes the LED go rainbow. Smoothly cycles the red, green and blue LED channels through the full 360-degree hue spectrum. Tuned for the Quest 3S (panther) LED layout. Detached with setsid so it survives boot.
+minMagisk=20400
