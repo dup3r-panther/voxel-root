@@ -1,0 +1,1 @@
+# keep the runner entry point reflection-free; nothing else needs rules
