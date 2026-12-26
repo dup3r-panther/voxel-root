@@ -227,13 +227,13 @@
           (<strong>CVE-2026-52910</strong>). No boot patch, no partition writes.
         </p>
         <div class="pills">
-          <span class="pill warn"><span class="led"></span>Untested on 3140 hardware</span>
+          <span class="pill warn"><span class="led"></span>First 3140 run done · race tuning</span>
           <span class="pill good"><span class="led"></span>CVE-2026-52910 open in 3140</span>
           <span class="pill">Runtime only · reboot to clear</span>
         </div>
         <div class="actions">
           <a class="btn primary" href="README.md">Read the README</a>
-          <a class="btn" href="https://github.com/voxel-root/Voxel-Root" target="_blank" rel="noopener">View source</a>
+          <a class="btn" href="https://github.com/dup3r-panther/voxel-root" target="_blank" rel="noopener">View source</a>
           <a class="btn" href="lantern-3s">Prebuilt binary</a>
         </div>
       </div>
@@ -249,8 +249,12 @@
     kernel=5.10.252-… verified=1 profile=CVE-2026-52910-reuseport-3140
 <span class="g">[+]</span> pid=… cpu=…
 <span class="g">[+]</span> slide=0x… target=0x…
-<span class="g">[+]</span> packet tap ready (shared skb path)
-<span class="g">[+]</span> racing timer=… step=… worker_delay=… max_iter=4000
+<span class="y">[!]</span> packet tap unavailable (socket(AF_PACKET) errno=1); narrower race window
+<span class="g">[+]</span> epoll storm waiters=16384
+<span class="g">[+]</span> arm+send median=…ns min=…ns max=…ns
+<span class="g">[+]</span> Made by dup3r
+<span class="g">[+]</span> racing timer=… step=… worker_delay=… max_iter=50000
+<span class="g">[+]</span> worker delay sweep (10 values): …
 <span class="y">[+]</span> CVE-2026-52910 won after … rounds (timer=…ns)
 <span class="y">[+]</span> uid=0 euid=0
 <span class="g">uid=0(root) gid=0(root) …</span>
@@ -280,9 +284,13 @@
         <p>
           The addresses for 3140 were derived from a clean rebuild of Meta's public
           3140 kernel source and checked against the resulting <code>vmlinux</code>.
-          The reuseport race has <strong>not</strong> been run on a headset. The 2450 port it is
-          based on was also not hardware-tested. Treat this as research code: expect to tune
-          race timings and report results before trusting it.
+          The first on-device run on a Quest 3S (build 3140) passed the target gate, trace
+          event discovery, base calibration and KASLR slide (<code>slide=0x2f89600000</code>),
+          then ran 4000 race rounds and lost. The headset's shell lacks <code>CAP_NET_RAW</code>,
+          so the AF_PACKET packet tap is unavailable and the race window is narrower.
+          Voxel Root 2.1.1 times the arm+send path, raises the storm to 16384 waiters and
+          sweeps the timer and worker delay over 50000 rounds. No root win yet: treat this
+          as research code and report results before trusting it.
         </p>
       </div>
     </div>
@@ -415,16 +423,16 @@ adb shell /data/local/tmp/lantern-3s verify</code></pre>
       </div>
 
       <h3 style="margin-top:1.8rem">Tuning the race</h3>
-      <p class="sub" style="margin-bottom:.8rem">The reuseport loop reads a few environment variables if the default sweep does not win.</p>
+      <p class="sub" style="margin-bottom:.8rem">The reuseport loop times its arm+send pair and sweeps the timer and worker delay around the measured value. Environment variables override the sweep if needed.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Variable</th><th>Default</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td class="mono">KN_TMIN</td><td class="mono">2000</td><td>Minimum timer interval (ns)</td></tr>
-            <tr><td class="mono">KN_TMAX</td><td class="mono">30000</td><td>Maximum timer interval (ns)</td></tr>
-            <tr><td class="mono">KN_STEP</td><td class="mono">50</td><td>Sweep step (ns)</td></tr>
-            <tr><td class="mono">KN_WDELAY</td><td class="mono">40000</td><td>Worker delay</td></tr>
-            <tr><td class="mono">KN_ITER</td><td class="mono">4000</td><td>Maximum race rounds</td></tr>
+            <tr><td class="mono">KN_TMIN</td><td class="mono">auto</td><td>Minimum timer interval (ns)</td></tr>
+            <tr><td class="mono">KN_TMAX</td><td class="mono">auto</td><td>Maximum timer interval (ns)</td></tr>
+            <tr><td class="mono">KN_STEP</td><td class="mono">auto</td><td>Sweep step (ns)</td></tr>
+            <tr><td class="mono">KN_WDELAY</td><td class="mono">sweep</td><td>Worker delay (ns)</td></tr>
+            <tr><td class="mono">KN_ITER</td><td class="mono">50000</td><td>Maximum race rounds</td></tr>
           </tbody>
         </table>
       </div>
@@ -493,7 +501,7 @@ adb shell /data/local/tmp/lantern-3s verify</code></pre>
           <div class="k" style="color:var(--warn)">Not checked</div>
           <h3>Remaining unknowns</h3>
           <ul class="clean">
-            <li><strong>No run on a Quest 3S.</strong> Race outcome, timing window and stability on real 3140 hardware are unknown.</li>
+            <li><strong>No race win on a Quest 3S yet.</strong> The first 3140 run matched the gate, calibrated the base and derived a valid slide, but 4000 rounds did not win (packet tap unavailable).</li>
             <li>The official 3140 OTA was not available to compare <code>uname -r</code>; the gate uses the <code>5.10.252</code> prefix and exact build incremental.</li>
             <li>A different official toolchain or config could move addresses. Re-derive from the OTA vmlinux if calibration misbehaves.</li>
           </ul>
@@ -547,7 +555,7 @@ adb shell /data/local/tmp/lantern-3s verify</code></pre>
 <footer>
   <div class="wrap foot">
     <div>Lantern 3S · <span class="mono">4183210031400610</span> · CVE-2026-52910</div>
-    <div>Research code — untested on Quest 3S hardware. <a href="README.md">README</a> · <a href="https://github.com/voxel-root/Voxel-Root" target="_blank" rel="noopener">Source</a></div>
+    <div>Research code — first 3140 run done, race not won yet. <a href="README.md">README</a> · <a href="https://github.com/dup3r-panther/voxel-root" target="_blank" rel="noopener">Source</a></div>
   </div>
 </footer>
 

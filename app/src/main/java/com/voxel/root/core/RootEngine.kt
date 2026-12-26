@@ -317,6 +317,7 @@ class RootEngine {
                     ) else emptyList()
                     var up = false
                     var failedRun = false
+                    var deadLine: String? = null
                     val rounds = when {
                         q2 -> 310
                         uses3140 -> 300
@@ -339,7 +340,10 @@ class RootEngine {
                                 log("EXEC", line)
                                 headline = line.take(80)
                                 if (markers.any { line.contains(it) }) up = true
-                                if (deadMarkers.any { line.contains(it) }) failedRun = true
+                                if (deadMarkers.any { line.contains(it) }) {
+                                    failedRun = true
+                                    deadLine = line
+                                }
                             }
                         }
                         if (up || failedRun) break
@@ -367,7 +371,7 @@ class RootEngine {
                         else log("ERR", "su stage did not bring SukiSU up")
                         finish(if (ok) 0 else 1, boot, marker, adbVerified = ok)
                     } else {
-                        finish(if (up) 0 else 1, boot, marker, adbVerified = up)
+                        finish(if (up) 0 else 1, boot, marker, adbVerified = up, reason = deadLine)
                     }
                 }
             } catch (e: Exception) {
@@ -421,7 +425,13 @@ class RootEngine {
         return false
     }
 
-    private fun finish(code: Int, boot: String, marker: File, adbVerified: Boolean = false) {
+    private fun finish(
+        code: Int,
+        boot: String,
+        marker: File,
+        adbVerified: Boolean = false,
+        reason: String? = null,
+    ) {
         if (code == 0 && (adbVerified || verifyRoot())) {
             marker.writeText(boot)
             headline = "uid=0 - full caps - SELinux re-enforced - root lives until reboot"
@@ -430,6 +440,12 @@ class RootEngine {
             log("OK", "ROOT VERIFIED - $headline")
             val app = runCatching { VoxelApp.appContext }.getOrNull()
             if (app != null) TweakEngine.applyEnabled(app)
+        } else if (uses3140) {
+            // The 3140 reuseport chain exits cleanly when the race is lost and
+            // leaves nothing behind, so another run in the same boot is safe.
+            error = reason?.let { "engine stopped: $it" } ?: "su did not come up - try again"
+            phase = EnginePhase.FAILED
+            log("ERR", reason ?: "run failed - su did not answer")
         } else {
             error = "su did not come up - reboot and try again"
             marker.writeText(boot)

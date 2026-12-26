@@ -9,13 +9,16 @@ reuseport program and frees the old one without an RCU grace period, so a packet
 reader can call a freed `bpf_func()`. The exploit turns that call into
 `commit_creds()` with a forged cred page and drops into a root shell.
 
-> **Status: NOT TESTED ON A HEADSET.**
+> **Status: NO RACE WIN ON A QUEST 3S YET.**
 > The 3140 symbol addresses come from a clean rebuild of Meta's public
 > `418321.3140.610` kernel source (`19cf300ecf`). The bug is present in that
-> source and the layout was checked against the rebuilt vmlinux. The race has
-> not been run on a Quest 3S, and the 2450 reuseport port it is based on was
-> also not hardware-tested. Treat this as research code: expect to tune the
-> race timings and report results before trusting it.
+> source and the layout was checked against the rebuilt vmlinux. The first
+> on-device run on build 3140 passed the target gate, trace ids, base
+> calibration and slide, then lost the race after 4000 rounds: the adb shell
+> user has no `CAP_NET_RAW`, so the AF_PACKET tap is unavailable and the race
+> window is narrower. Voxel Root 2.1.1 measures the arm+send path, uses a larger
+> epoll storm and sweeps the timer and worker delay over 50000 rounds. Treat
+> this as research code and report results before trusting it.
 >
 > This is a **runtime** exploit. It does not unlock the bootloader, patch boot,
 > or write a partition. A reboot removes everything it changes.
@@ -103,8 +106,9 @@ The exact gadget, fake-cred layout and addresses are documented in the
 
 ### Limitations
 
-- This is a race. The default loop runs up to 4000 iterations with a swept
-  timer interval and can be tuned with environment variables (below).
+- This is a race. The default loop runs up to 50000 iterations with a timer
+  sweep and a worker-delay sweep that are sized from the device's measured
+  arm+send time. Both can be overridden with environment variables (below).
 - If the race is won, the new shell has `uid 0` with the kernel SELinux SID and
   full capability masks. It is not a Magisk install and does not patch boot.
 - A failed attempt can leave a parked helper process; reboot to clean up.
@@ -138,7 +142,11 @@ Expected output on a successful run:
 [+] pid=… cpu=…
 [+] slide=0x… target=0x…
 [+] packet tap ready (shared skb path)
-[+] racing timer=… step=… worker_delay=… max_iter=4000
+[+] epoll storm waiters=16384
+[+] arm+send median=…ns min=…ns max=…ns
+[+] Made by dup3r
+[+] racing timer=… step=… worker_delay=… max_iter=50000
+[+] worker delay sweep (10 values): …
 [+] CVE-2026-52910 won after … rounds (timer=…ns)
 [+] uid=0 euid=0
 uid=0(root) gid=0(root) …
@@ -167,11 +175,15 @@ The reuseport loop accepts environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `KN_TMIN` | `2000` | Minimum timer interval in ns |
-| `KN_TMAX` | `30000` | Maximum timer interval in ns |
-| `KN_STEP` | `50` | Sweep step in ns |
-| `KN_WDELAY` | `40000` | Worker delay |
-| `KN_ITER` | `4000` | Maximum race rounds |
+| `KN_TMIN` | auto (`500`) | Minimum timer interval in ns |
+| `KN_TMAX` | auto (1.5× arm+send + 5 µs) | Maximum timer interval in ns |
+| `KN_STEP` | auto (`50`, capped at 1200 steps) | Sweep step in ns |
+| `KN_WDELAY` | sweep (10 values around arm+send) | Worker delay in ns |
+| `KN_ITER` | `50000` | Maximum race rounds |
+
+By default the engine times 32 arm+send pairs and centers both sweeps on the
+measured value. Setting `KN_TMIN`/`KN_TMAX` or `KN_WDELAY` fixes that part of
+the timing instead of sweeping it.
 
 Example:
 
@@ -235,8 +247,10 @@ source, not from a 2450 image:
 
 ### Not verified
 
-- **No run on a Quest 3S.** The race outcome, timing window and stability on
-  real 3140 hardware are unknown.
+- **No race win on a Quest 3S yet.** The first run matched the gate,
+  calibrated the base and derived a valid slide, but 4000 rounds did not win
+  (packet tap unavailable). Race timing and stability on real 3140 hardware
+  are still unknown.
 - The official 3140 OTA was not available to compare `uname -r`; the gate uses
   the `5.10.252` prefix and the exact build incremental instead.
 - Meta could ship a 3140 kernel built with a different toolchain or config that
