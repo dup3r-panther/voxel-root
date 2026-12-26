@@ -203,7 +203,7 @@ fun SettingsScreen(prefs: Prefs, onPrefs: (Prefs) -> Unit) {
                     color = TextSecondary,
                     fontWeight = FontWeight.Bold,
                 )
-                Text("Voxel Root 2.1.4", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Voxel Root 2.1.5", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Text(
                     "Voxel Root roots the headset at runtime. It does not write to the system partition, " +
                         "and a reboot clears root. Enabled tweaks are applied again after each root. " +

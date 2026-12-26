@@ -85,6 +85,32 @@ class RootEngine {
         if (saved.isNotEmpty()) logs.addAll(saved)
     }
 
+    /**
+     * After an app close or headset reboot cut a run short, adds the last
+     * engine output lines from the device so the log shows how it ended.
+     */
+    fun recoverLastRun(context: Context) {
+        val flag = File(context.filesDir, "run.active")
+        if (!flag.isFile) return
+        flag.delete()
+        log("WARN", "the last root run did not finish in the app (app closed or headset rebooted)")
+        val serial = runCatching {
+            AdbBinary.firstSerial(AdbBinary.devices(context).out)
+        }.getOrNull() ?: return
+        val tail = runCatching {
+            AdbBinary.shell(
+                context, serial, "tail -n 4 /data/local/tmp/run-out.txt 2>/dev/null",
+                timeoutSec = 10,
+            ).out
+        }.getOrDefault("")
+        val existing = runCatching { LogStore.file(context).readText() }.getOrDefault("")
+        for (raw in tail.lines()) {
+            val line = raw.trim()
+            if (line.isEmpty() || existing.contains(line)) continue
+            log("EXEC", line)
+        }
+    }
+
     fun preflight(): String? {
         val kernel = System.getProperty("os.version") ?: ""
         val headset = device ?: return "unsupported device '${android.os.Build.DEVICE}'"
@@ -289,16 +315,19 @@ class RootEngine {
                     AdbBinary.shell(context, serial, "rm -f /data/local/tmp/run-out.txt")
                     val launch = when {
                         q2 -> "nohup $engineRemotePath > /data/local/tmp/run-out.txt 2>&1 &"
-                        uses3140 -> "nohup timeout 300 $engineRemotePath run '$stageDir/lantern-stage.sh' " +
-                            "> /data/local/tmp/run-out.txt 2>&1 &"
+                        uses3140 -> "nohup env KN_ITER=150000 timeout 600 $engineRemotePath run " +
+                            "'$stageDir/lantern-stage.sh' > /data/local/tmp/run-out.txt 2>&1 &"
                         else -> "nohup timeout 90 $engineRemotePath > /data/local/tmp/run-out.txt 2>&1 &"
                     }
                     AdbBinary.shell(context, serial, launch)
+                    runCatching {
+                        File(context.filesDir, "run.active").writeText(engineRemoteName)
+                    }
                     log(
                         "EXEC",
                         when {
                             q2 -> "q2 engine dispatched - watching for the root shell"
-                            uses3140 -> "3140 engine dispatched - watching output for 300s"
+                            uses3140 -> "3140 engine dispatched - watching output for 600s"
                             else -> "engine dispatched - watching output for 90s"
                         },
                     )
@@ -328,7 +357,7 @@ class RootEngine {
                     var deadLine: String? = null
                     val rounds = when {
                         q2 -> 310
-                        uses3140 -> 300
+                        uses3140 -> 600
                         else -> 150
                     }
                     val s = serial
@@ -360,7 +389,7 @@ class RootEngine {
                             log("EXEC", "su answered")
                             break
                         }
-                        if (round >= (when { q2 -> 295; uses3140 -> 290; else -> 95 }) &&
+                        if (round >= (when { q2 -> 295; uses3140 -> 590; else -> 95 }) &&
                             !engineRunning(context, s)
                         ) {
                             log("EXEC", "engine finished")
@@ -392,7 +421,7 @@ class RootEngine {
     }
 
     private fun engineRunning(context: Context, serial: String): Boolean = runCatching {
-        val r = AdbBinary.shell(context, serial, "pgrep -c tiramisu", timeoutSec = 10)
+        val r = AdbBinary.shell(context, serial, "pgrep -c ${engineRemoteName}", timeoutSec = 10)
         (r.out.trim().toIntOrNull() ?: 0) > 0
     }.getOrDefault(true)
 
@@ -440,6 +469,7 @@ class RootEngine {
         adbVerified: Boolean = false,
         reason: String? = null,
     ) {
+        runCatching { File(VoxelApp.appContext.filesDir, "run.active").delete() }
         if (code == 0 && (adbVerified || verifyRoot())) {
             marker.writeText(boot)
             headline = "uid=0 - full caps - SELinux re-enforced - root lives until reboot"

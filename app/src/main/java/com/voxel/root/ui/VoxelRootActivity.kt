@@ -121,6 +121,7 @@ private fun VoxelShell() {
         ScriptStore.load(context)
         ScriptInjector.start(context)
         engine.loadSaved(context)
+        Thread { engine.recoverLastRun(context.applicationContext) }.start()
         engine.checkLive(context)
         if (prefs.autoUpdate) {
             val app = context.applicationContext

@@ -17,10 +17,14 @@ reader can call a freed `bpf_func()`. The exploit turns that call into
 > calibration and slide, then lost the race after 4000 rounds: the adb shell
 > user has no `CAP_NET_RAW`, so the AF_PACKET tap is unavailable and the race
 > window is narrower. Voxel Root 2.1.4 measures the arm+send path, uses a larger
-> epoll storm and sweeps the timer and worker delay over 50000 rounds. Treat
-> this as research code and report results before trusting it.
+> epoll storm and sweeps the timer and worker delay over 50000 rounds. A second
+> Quest 3S run on 2.1.4 logged 42800 rounds and stopped mid-race (app closed or
+> headset rebooted) with no win and no end line. Voxel Root 2.1.5 runs the race
+> up to 150000 rounds (600 s), records the last engine lines after a cut-off
+> run, and sends the start and end of the log to GitHub issues. Treat this as
+> research code and report results before trusting it.
 >
-> **App updates:** Voxel Root 2.1.4 checks the latest GitHub release on launch
+> **App updates:** Voxel Root 2.1.5 checks the latest GitHub release on launch
 > and installs a newer APK (through root, adb, or the Android package installer).
 >
 > This is a **runtime** exploit. It does not unlock the bootloader, patch boot,
@@ -112,6 +116,8 @@ The exact gadget, fake-cred layout and addresses are documented in the
 - This is a race. The default loop runs up to 50000 iterations with a timer
   sweep and a worker-delay sweep that are sized from the device's measured
   arm+send time. Both can be overridden with environment variables (below).
+  The Voxel Root app starts the 3140 engine with `KN_ITER=150000` and a 600 s
+  timeout.
 - If the race is won, the new shell has `uid 0` with the kernel SELinux SID and
   full capability masks. It is not a Magisk install and does not patch boot.
 - A failed attempt can leave a parked helper process; reboot to clean up.

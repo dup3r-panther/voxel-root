@@ -8,7 +8,7 @@ import java.io.File
 
 /** Toggles the bundled Voxel Root SystemUX shell over the stock Meta shell. */
 object SystemUx {
-    const val VERSION = "2.1.4"
+    const val VERSION = "2.1.5"
 
     private const val REMOTE_DIR = "/data/local/tmp/.voxel-ux"
     private const val REMOTE_APK = "$REMOTE_DIR/systemux.apk"

@@ -108,9 +108,13 @@ object LogStore {
             cm.setPrimaryClip(ClipData.newPlainText("Voxel Root log", combined(context)))
         }
         return runCatching {
-            val tail = combined(context).takeLast(3500)
+            val full = combined(context)
+            val head = full.take(900)
+            val tail = full.takeLast(2600)
             val body = buildString {
-                append("Log from the headset (tail):\n\n```\n")
+                append("Log from the headset (start and end):\n\n```\n")
+                append(head)
+                if (full.length > head.length + tail.length) append("\n... [middle cut] ...\n")
                 append(tail)
                 append("\n```\n\n")
                 append("Full log copied to clipboard. For the full file, use Settings > LOGS > Save log file.\n")
