@@ -15,15 +15,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.voxel.root.core.Headset
 import com.voxel.root.core.Prefs
+import com.voxel.root.core.Updater
 
 @Composable
 fun SettingsScreen(prefs: Prefs, onPrefs: (Prefs) -> Unit) {
+    val context = LocalContext.current
+    val update = Updater.status
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -68,6 +72,54 @@ fun SettingsScreen(prefs: Prefs, onPrefs: (Prefs) -> Unit) {
                         colors = voxelSwitch(),
                     )
                 }
+                SettingRow("Auto-update from GitHub", "Checks GitHub releases on launch and installs a newer APK") {
+                    Switch(
+                        checked = prefs.autoUpdate,
+                        onCheckedChange = { on -> onPrefs(prefs.copy(autoUpdate = on)) },
+                        colors = voxelSwitch(),
+                    )
+                }
+            }
+        }
+        VoxelPanel(Modifier.fillMaxWidth(), accent = Lime) {
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "UPDATES",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    letterSpacing = 1.4.sp,
+                    color = Lime,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Installed: v${Updater.currentVersion(context)}",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    color = TextPrimary,
+                )
+                Text(
+                    update.error?.let { "Update failed: $it" } ?: update.message,
+                    fontSize = 12.sp,
+                    color = if (update.error != null) Coral else TextSecondary,
+                )
+                if (update.progress >= 0 && update.busy) {
+                    Text(
+                        "Progress: ${update.progress}%",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        color = Teal,
+                    )
+                }
+                SmallButton(
+                    label = if (update.busy) "Working…" else "Check for updates",
+                    enabled = !update.busy,
+                ) {
+                    val app = context.applicationContext
+                    Thread { runCatching { Updater.checkAndUpdate(app, auto = false) } }.start()
+                }
             }
         }
         VoxelPanel(Modifier.fillMaxWidth(), accent = Teal) {
@@ -102,7 +154,7 @@ fun SettingsScreen(prefs: Prefs, onPrefs: (Prefs) -> Unit) {
                     color = TextSecondary,
                     fontWeight = FontWeight.Bold,
                 )
-                Text("Voxel Root 2.1.1", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Voxel Root 2.1.2", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Text(
                     "Voxel Root roots the headset at runtime. It does not write to the system partition, " +
                         "and a reboot clears root. Enabled tweaks are applied again after each root. " +

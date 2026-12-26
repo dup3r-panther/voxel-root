@@ -67,6 +67,7 @@ import com.voxel.root.core.RootEngine
 import com.voxel.root.core.ScriptInjector
 import com.voxel.root.core.ScriptStore
 import com.voxel.root.core.TweakEngine
+import com.voxel.root.core.Updater
 import kotlinx.coroutines.delay
 
 class VoxelRootActivity : ComponentActivity() {
@@ -120,6 +121,10 @@ private fun VoxelShell() {
         ScriptStore.load(context)
         ScriptInjector.start(context)
         engine.checkLive(context)
+        if (prefs.autoUpdate) {
+            val app = context.applicationContext
+            Thread { runCatching { Updater.checkAndUpdate(app, auto = true) } }.start()
+        }
         var probes = 0
         while (!engine.rooted && probes < 80) {
             delay(3000)

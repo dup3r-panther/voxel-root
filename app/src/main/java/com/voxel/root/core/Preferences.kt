@@ -10,6 +10,7 @@ data class Prefs(
     val keepScreenOn: Boolean = true,
     val crashStalls: Int = 0,
     val adbPaired: Boolean = false,
+    val autoUpdate: Boolean = true,
 ) {
     fun save(context: Context) {
         store(context).edit()
@@ -18,6 +19,7 @@ data class Prefs(
             .putBoolean("keep_screen_on", keepScreenOn)
             .putInt("crash_stalls", crashStalls)
             .putBoolean("adb_paired", adbPaired)
+            .putBoolean("auto_update", autoUpdate)
             .apply()
     }
 
@@ -33,6 +35,7 @@ data class Prefs(
                 keepScreenOn = p.getBoolean("keep_screen_on", true),
                 crashStalls = p.getInt("crash_stalls", 0),
                 adbPaired = p.getBoolean("adb_paired", false),
+                autoUpdate = p.getBoolean("auto_update", true),
             )
         }
     }
