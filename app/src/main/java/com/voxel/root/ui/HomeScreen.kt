@@ -618,6 +618,16 @@ private fun LogCard(engine: RootEngine, modifier: Modifier = Modifier) {
                         ).show()
                     }
                 }
+                Spacer(Modifier.width(8.dp))
+                SmallButton("GitHub", enabled = engine.logs.isNotEmpty()) {
+                    val opened = LogStore.sendToGitHub(context)
+                    Toast.makeText(
+                        context,
+                        if (opened) "Opened a GitHub issue with your log - press Submit"
+                        else "Log copied - open github.com/dup3r-panther/voxel-root/issues",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
             }
             LogPane(engine.logs, Modifier.fillMaxWidth().weight(1f))
         }

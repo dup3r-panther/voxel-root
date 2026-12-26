@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.FileProvider
 import com.voxel.root.VoxelApp
@@ -98,6 +99,31 @@ object LogStore {
         }
         out.writeText(header + combined(context))
         return out
+    }
+
+    /** Copies the log and opens a new GitHub issue on the project repo with the log filled in. */
+    fun sendToGitHub(context: Context): Boolean {
+        runCatching {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("Voxel Root log", combined(context)))
+        }
+        return runCatching {
+            val tail = combined(context).takeLast(3500)
+            val body = buildString {
+                append("Log from the headset (tail):\n\n```\n")
+                append(tail)
+                append("\n```\n\n")
+                append("Full log copied to clipboard. For the full file, use Settings > LOGS > Save log file.\n")
+            }
+            val title = "Voxel Root ${SystemUx.VERSION} log - ${Build.MODEL} ${Build.VERSION.INCREMENTAL}"
+            val url = "https://github.com/dup3r-panther/voxel-root/issues/new" +
+                "?title=" + Uri.encode(title) + "&body=" + Uri.encode(body)
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
     }
 
     /** Opens the Android share sheet with the log file, or copies it if sharing is not available. */
