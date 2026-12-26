@@ -75,6 +75,14 @@ class RootEngine {
     fun log(tag: String, text: String) {
         logs.add(LogEntry(clock.format(Date()), tag, text))
         if (logs.size > 600) logs.removeRange(0, 200)
+        LogStore.append(tag, text)
+    }
+
+    /** Loads the saved log file into the panel so earlier runs stay visible. */
+    fun loadSaved(context: Context) {
+        if (logs.isNotEmpty()) return
+        val saved = runCatching { LogStore.readTail(context) }.getOrDefault(emptyList())
+        if (saved.isNotEmpty()) logs.addAll(saved)
     }
 
     fun preflight(): String? {

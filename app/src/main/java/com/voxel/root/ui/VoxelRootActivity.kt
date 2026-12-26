@@ -120,6 +120,7 @@ private fun VoxelShell() {
         TweakEngine.ensureScripts(context)
         ScriptStore.load(context)
         ScriptInjector.start(context)
+        engine.loadSaved(context)
         engine.checkLive(context)
         if (prefs.autoUpdate) {
             val app = context.applicationContext

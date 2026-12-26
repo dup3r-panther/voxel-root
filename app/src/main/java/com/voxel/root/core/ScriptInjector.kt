@@ -50,6 +50,7 @@ object ScriptInjector {
             events.add(LogEntry(stamp.format(Date()), tag, text))
             while (events.size > 120) events.removeAt(0)
         }
+        LogStore.append(tag, "script: $text")
     }
 
     fun start(context: Context) {

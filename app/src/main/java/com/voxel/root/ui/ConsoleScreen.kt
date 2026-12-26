@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.voxel.root.core.LogStore
 import com.voxel.root.core.TweakEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,6 +56,7 @@ fun ConsoleScreen() {
     fun emit(kind: Int, text: String) {
         lines.add(ConsoleLine(nextId++, kind, text))
         if (lines.size > 600) lines.removeRange(0, 200)
+        LogStore.append(if (kind == 1) "CON" else "CMD", text)
     }
 
     fun send() {

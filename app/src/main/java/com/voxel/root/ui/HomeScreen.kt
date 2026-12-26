@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -81,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.voxel.root.core.EnginePhase
 import com.voxel.root.core.Headset
+import com.voxel.root.core.LogStore
 import com.voxel.root.core.Prefs
 import com.voxel.root.core.RootEngine
 import com.voxel.root.core.TweakEngine
@@ -599,6 +601,22 @@ private fun LogCard(engine: RootEngine, modifier: Modifier = Modifier) {
                         modifier = Modifier.size(13.dp),
                     )
                     Text("Copy", fontSize = 11.sp, color = TextSecondary)
+                }
+                Spacer(Modifier.width(8.dp))
+                SmallButton("Save", enabled = engine.logs.isNotEmpty()) {
+                    val saved = runCatching { LogStore.export(context) }.getOrNull()
+                    val msg = if (saved != null) "Log saved to ${saved.absolutePath}" else "Could not save the log"
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                }
+                Spacer(Modifier.width(8.dp))
+                SmallButton("Share", enabled = engine.logs.isNotEmpty()) {
+                    if (!LogStore.share(context)) {
+                        Toast.makeText(
+                            context,
+                            "No share app found - log copied to clipboard instead",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             }
             LogPane(engine.logs, Modifier.fillMaxWidth().weight(1f))

@@ -16,11 +16,11 @@ reader can call a freed `bpf_func()`. The exploit turns that call into
 > on-device run on build 3140 passed the target gate, trace ids, base
 > calibration and slide, then lost the race after 4000 rounds: the adb shell
 > user has no `CAP_NET_RAW`, so the AF_PACKET tap is unavailable and the race
-> window is narrower. Voxel Root 2.1.2 measures the arm+send path, uses a larger
+> window is narrower. Voxel Root 2.1.3 measures the arm+send path, uses a larger
 > epoll storm and sweeps the timer and worker delay over 50000 rounds. Treat
 > this as research code and report results before trusting it.
 >
-> **App updates:** Voxel Root 2.1.2 checks the latest GitHub release on launch
+> **App updates:** Voxel Root 2.1.3 checks the latest GitHub release on launch
 > and installs a newer APK (through root, adb, or the Android package installer).
 >
 > This is a **runtime** exploit. It does not unlock the bootloader, patch boot,

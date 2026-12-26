@@ -1,6 +1,7 @@
 package com.voxel.root.ui
 
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.voxel.root.core.Headset
+import com.voxel.root.core.LogStore
 import com.voxel.root.core.Prefs
 import com.voxel.root.core.Updater
 
@@ -141,6 +143,45 @@ fun SettingsScreen(prefs: Prefs, onPrefs: (Prefs) -> Unit) {
                 InfoRow("Kernel", System.getProperty("os.version") ?: "unknown")
             }
         }
+        VoxelPanel(Modifier.fillMaxWidth(), accent = Teal) {
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "LOGS",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    letterSpacing = 1.4.sp,
+                    color = Teal,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Engine, console, ADB and script logs save automatically to a file on the headset.",
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                )
+                InfoRow("File", LogStore.file(context).absolutePath)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton("Save log file") {
+                        val saved = runCatching { LogStore.export(context) }.getOrNull()
+                        val msg = if (saved != null) "Saved to ${saved.absolutePath}" else "Save failed"
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                    SmallButton("Share logs with developer") {
+                        val shared = LogStore.share(context)
+                        if (!shared) {
+                            Toast.makeText(
+                                context,
+                                "No share app found - log copied to clipboard instead " +
+                                    "(developer: github.com/dup3r-panther/voxel-root/issues)",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    }
+                }
+            }
+        }
         VoxelPanel(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
@@ -154,7 +195,7 @@ fun SettingsScreen(prefs: Prefs, onPrefs: (Prefs) -> Unit) {
                     color = TextSecondary,
                     fontWeight = FontWeight.Bold,
                 )
-                Text("Voxel Root 2.1.2", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Voxel Root 2.1.3", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Text(
                     "Voxel Root roots the headset at runtime. It does not write to the system partition, " +
                         "and a reboot clears root. Enabled tweaks are applied again after each root. " +

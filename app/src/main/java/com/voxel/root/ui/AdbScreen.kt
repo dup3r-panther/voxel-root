@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.voxel.root.core.AdbBinary
 import com.voxel.root.core.AdbDiscovery
+import com.voxel.root.core.LogStore
 import com.voxel.root.core.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -53,6 +54,7 @@ fun AdbScreen(prefs: Prefs, onPrefs: (Prefs) -> Unit) {
 
     fun addLog(text: String) {
         log = (listOf(text) + log).take(10)
+        LogStore.append("ADB", text)
     }
 
     suspend fun refreshSerial() {
