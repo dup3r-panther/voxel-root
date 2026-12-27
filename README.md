@@ -19,12 +19,16 @@ reader can call a freed `bpf_func()`. The exploit turns that call into
 > window is narrower. Voxel Root 2.1.4 measures the arm+send path, uses a larger
 > epoll storm and sweeps the timer and worker delay over 50000 rounds. A second
 > Quest 3S run on 2.1.4 logged 42800 rounds and stopped mid-race (app closed or
-> headset rebooted) with no win and no end line. Voxel Root 2.1.5 runs the race
+> headset rebooted) with no win and no end line. Voxel Root 2.1.5 ran the race
 > up to 150000 rounds (600 s), records the last engine lines after a cut-off
-> run, and sends the start and end of the log to GitHub issues. Treat this as
-> research code and report results before trusting it.
+> run, and sends the start and end of the log to GitHub issues. Voxel Root 2.1.6
+> fixes the forged program type: the fake page used type 21 (SK_REUSEPORT),
+> which takes the bpf_run_sk_reuseport() branch where x20 holds the packet
+> hash, so the gadget called commit_creds(hash) and could never win. It now
+> uses type 1 (SOCKET_FILTER) and checks for uid 1. Treat this as research code
+> and report results before trusting it.
 >
-> **App updates:** Voxel Root 2.1.5 checks the latest GitHub release on launch
+> **App updates:** Voxel Root 2.1.6 checks the latest GitHub release on launch
 > and installs a newer APK (through root, adb, or the Android package installer).
 >
 > This is a **runtime** exploit. It does not unlock the bootloader, patch boot,
@@ -101,7 +105,7 @@ that loaded `old_prog` just before the swap can therefore call
    `mov x0, x20; bl commit_creds`. The cred page has `usage` raised, full
    capability masks, a static SELinux `task_security_struct` with `sid=1`
    (kernel), and `root_user` / `init_user_ns` / `init_groups`.
-5. **Become root.** The process now has `uid=21` (the forged uid used to detect
+5. **Become root.** The process now has `uid=1` (the forged uid used to detect
    success), so it calls `setuid(0)`, which installs a real copied cred, and
    `execve("/system/bin/sh")` with the root cred.
 

@@ -230,7 +230,7 @@
           <span class="pill warn"><span class="led"></span>First 3140 run done · race tuning</span>
           <span class="pill good"><span class="led"></span>CVE-2026-52910 open in 3140</span>
           <span class="pill">Runtime only · reboot to clear</span>
-          <span class="pill good"><span class="led"></span>App v2.1.5 · auto-update from GitHub · saved logs</span>
+          <span class="pill good"><span class="led"></span>App v2.1.6 · auto-update from GitHub · saved logs</span>
         </div>
         <div class="actions">
           <a class="btn primary" href="README.md">Read the README</a>
@@ -292,10 +292,13 @@
           Voxel Root 2.1.4 times the arm+send path, raises the storm to 16384 waiters and
           sweeps the timer and worker delay over 50000 rounds. A second Quest 3S run on
           2.1.4 logged 42800 rounds and stopped mid-race (app closed or headset rebooted)
-          with no win. Voxel Root 2.1.5 runs up to 150000 rounds (600 s), keeps the last
+          with no win. Voxel Root 2.1.5 ran up to 150000 rounds (600 s), keeps the last
           engine lines after a cut-off run and sends the start and end of the log to
-          GitHub. No root win yet: treat this as research code and report results before
-          trusting it.
+          GitHub. Voxel Root 2.1.6 fixes the forged program type: type 21 (SK_REUSEPORT)
+          took the <code>bpf_run_sk_reuseport()</code> branch where <code>x20</code> is the
+          packet hash, so the gadget called <code>commit_creds(hash)</code> and could never
+          win. It now uses type 1 (SOCKET_FILTER) and checks for uid 1. No root win yet:
+          treat this as research code and report results before trusting it.
         </p>
       </div>
     </div>
@@ -383,7 +386,7 @@
           <div class="step-num"></div>
           <div>
             <h3>Become root</h3>
-            <p>The process now has <code>uid=21</code> (a forged marker), calls <code>setuid(0)</code> to install a real copied cred, and <code>execve("/system/bin/sh")</code>. The forged page stays pinned by the pipe fds across exec, so its <code>-&gt;security</code> pointer is never freed.</p>
+            <p>The process now has <code>uid=1</code> (a forged marker), calls <code>setuid(0)</code> to install a real copied cred, and <code>execve("/system/bin/sh")</code>. The forged page stays pinned by the pipe fds across exec, so its <code>-&gt;security</code> pointer is never freed.</p>
           </div>
         </div>
       </div>
